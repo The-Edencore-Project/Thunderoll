@@ -50,6 +50,58 @@
       box-shadow: 0 0 10px #ffd166;
     }
 
+    .hull-hud {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(10, 14, 30, 0.72);
+      border: 1px solid rgba(78, 205, 196, 0.28);
+      color: #bfeee9;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+    .hull-hud.danger {
+      border-color: rgba(255, 95, 86, 0.75);
+      color: #ffb0a8;
+    }
+    .hull-bar {
+      width: 90px;
+      height: 7px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+    }
+    .hull-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #4ecdc4, #7ef7c8);
+      border-radius: 4px;
+      transition: width 0.1s linear;
+    }
+    .hull-hud.danger .hull-fill {
+      background: linear-gradient(90deg, #ff5f56, #ff9f43);
+    }
+
+    .damage-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      background: radial-gradient(ellipse at center, rgba(255,40,30,0) 40%, rgba(255,40,30,0.6) 100%);
+      opacity: 0;
+    }
+
     .controls {
       position: fixed;
       bottom: 18px;
@@ -111,6 +163,14 @@
     <span id="scoreText">SCORE 0</span>
   </div>
 
+  <div class="hull-hud" id="hullHud">
+    <span>🛡 HULL</span>
+    <div class="hull-bar"><div class="hull-fill" id="hullFill"></div></div>
+    <span id="hullText">100</span>
+  </div>
+
+  <div class="damage-vignette" id="damageVignette"></div>
+
   <div class="controls">
     <div class="btn-group">
       <div class="row">
@@ -158,6 +218,10 @@
       const scoreText = document.getElementById('scoreText');
       const bombBtn = document.getElementById('btnBomb');
       const rocketBtn = document.getElementById('btnRocket');
+      const hullHud = document.getElementById('hullHud');
+      const hullFill = document.getElementById('hullFill');
+      const hullText = document.getElementById('hullText');
+      const damageVignette = document.getElementById('damageVignette');
 
       // === RENDERER ===
       const renderer = new THREE.WebGLRenderer({
@@ -544,6 +608,135 @@
       helicopter.rotation.y = 0;
       scene.add(helicopter);
 
+      // === HOSTILE GUN-CARS ===
+      const enemyCars = [];
+      const enemyShots = [];
+
+      const enemyBodyMat = new THREE.MeshLambertMaterial({ color: 0x3a151c });
+      const enemyTrimMat = new THREE.MeshLambertMaterial({ color: 0x10080a });
+      const enemyCabinMat = new THREE.MeshLambertMaterial({ color: 0x160a0e, transparent: true, opacity: 0.88 });
+      const enemyHeadMat = new THREE.MeshBasicMaterial({ color: 0xfff1b8 });
+      const enemyTailMat = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+      const enemyWheelGeo = new THREE.CylinderGeometry(0.37, 0.37, 0.3, 10);
+      const enemyBarrelGeo = new THREE.CylinderGeometry(0.075, 0.075, 1.15, 8);
+      const enemyMuzzleGeo = new THREE.SphereGeometry(0.09, 6, 6);
+
+      // Shared enemy tracer resources (no per-shot dispose needed)
+      const enemyShotCoreGeo = new THREE.SphereGeometry(0.2, 6, 6);
+      const enemyShotGlowGeo = new THREE.SphereGeometry(0.48, 6, 6);
+      const enemyTracerGeo = new THREE.CylinderGeometry(0.055, 0.055, 1.25, 6);
+      const enemyShotCoreMat = new THREE.MeshBasicMaterial({ color: 0xffdd99 });
+      const enemyShotGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xff5522,
+        transparent: true,
+        opacity: 0.75,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const enemyTracerMat = new THREE.MeshBasicMaterial({
+        color: 0xff7733,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      function createEnemyCar(startZ, dirZ) {
+        const group = new THREE.Group();
+        group.rotation.order = 'YXZ';
+
+        const chassisE = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.5, 4.25), enemyBodyMat);
+        chassisE.position.y = 0.5;
+        group.add(chassisE);
+
+        const cabinE = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 1.85), enemyCabinMat);
+        cabinE.position.set(0, 0.92, 0.12);
+        group.add(cabinE);
+
+        const bumperF = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 0.25), enemyTrimMat);
+        bumperF.position.set(0, 0.42, -2.1);
+        group.add(bumperF);
+
+        const bumperR = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.2, 0.25), enemyTrimMat);
+        bumperR.position.set(0, 0.42, 2.1);
+        group.add(bumperR);
+
+        for (const [wx, wz] of [[-1.08, -1.25], [1.08, -1.25], [-1.08, 1.25], [1.08, 1.25]]) {
+          const wheel = new THREE.Mesh(enemyWheelGeo, darkMetalMat);
+          wheel.rotation.z = Math.PI / 2;
+          wheel.position.set(wx, 0.37, wz);
+          group.add(wheel);
+        }
+
+        for (const hx of [-0.72, 0.72]) {
+          const hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.08), enemyHeadMat);
+          hl.position.set(hx, 0.58, -2.15);
+          group.add(hl);
+        }
+        for (const tx of [-0.72, 0.72]) {
+          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.15, 0.08), enemyTailMat);
+          tl.position.set(tx, 0.58, 2.15);
+          group.add(tl);
+        }
+
+        const underMatE = new THREE.MeshBasicMaterial({
+          color: 0xff3344,
+          transparent: true,
+          opacity: 0.22,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const under = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 4.9), underMatE);
+        under.rotation.x = -Math.PI / 2;
+        under.position.y = 0.06;
+        group.add(under);
+
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0xff3344 });
+        const warning = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.11, 0.24), lightMat);
+        warning.position.set(0, 1.22, 0.1);
+        group.add(warning);
+
+        const turret = new THREE.Group();
+        turret.position.set(0, 1.12, 0);
+        turret.rotation.order = 'YXZ';
+
+        const turretBase = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 0.7), enemyTrimMat);
+        turretBase.position.y = 0.16;
+        turret.add(turretBase);
+
+        const barrel = new THREE.Mesh(enemyBarrelGeo, darkMetalMat);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.set(0, 0.22, -0.62);
+        turret.add(barrel);
+
+        const muzzle = new THREE.Mesh(enemyMuzzleGeo, lightMat);
+        muzzle.position.set(0, 0.22, -1.22);
+        turret.add(muzzle);
+
+        group.add(turret);
+
+        group.position.set(0, 0, startZ);
+        scene.add(group);
+
+        const e = {
+          group,
+          turret,
+          lightMat,
+          underMat: underMatE,
+          dirZ,
+          fireTimer: 0.8 + Math.random() * 1.8,
+          stun: 0,
+          weavePhase: Math.random() * 10,
+          flash: 0
+        };
+        enemyCars.push(e);
+        return e;
+      }
+
+      createEnemyCar(165, -1);
+      createEnemyCar(35, -1);
+      createEnemyCar(-190, 1);
+
       // === FLIGHT PHYSICS ===
       let speed = 0;
       let lift = 0;
@@ -563,7 +756,7 @@
       const MIN_X = -55, MAX_X = 55;
       const MIN_Z = -420, MAX_Z = 400;
 
-      // === CHASE + WEAPON STATE ===
+      // === CHASE + WEAPON + HULL STATE ===
       let score = 0;
       let isLocked = false;
       let carEvasion = 0;
@@ -571,6 +764,15 @@
       let carStun = 0;
       let carHits = 0;
       let cameraShake = 0;
+
+      let hull = 100;
+      let hullRegenDelay = 0;
+      let hitFlash = 0;
+      let invulnTimer = 0;
+
+      let heliVelX = 0;
+      let heliVelY = 0;
+      let heliVelZ = 0;
 
       let bombCooldown = 0;
       const BOMB_COOLDOWN = 0.85;
@@ -667,7 +869,6 @@
       bindButton('btnBomb', 'bomb');
       bindButton('btnRocket', 'rocket');
 
-      // Keyboard synced with on-screen buttons
       window.addEventListener('keydown', (e) => {
         switch (e.key.toLowerCase()) {
           case 'arrowup': case 'w': setKeyState('up', true); break;
@@ -777,7 +978,6 @@
         noseMesh.position.z = -0.58;
         group.add(noseMesh);
 
-        // Exhaust flame at rear (+Z local)
         const flame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.75, 8), rocketFlameMat);
         flame.rotation.x = -Math.PI / 2;
         flame.position.z = 0.78;
@@ -787,7 +987,6 @@
         glow.position.z = 0.55;
         group.add(glow);
 
-        // Alternate left/right hardpoint slightly
         const sideOffset = (rockets.length % 2 === 0 ? -1 : 1) * 0.55;
         const rightX = Math.cos(yaw);
         const rightZ = -Math.sin(yaw);
@@ -816,7 +1015,7 @@
       }
 
       // === EXPLOSIONS ===
-      function spawnExplosion(x, y, z, big = false) {
+      function spawnExplosion(x, y, z, big = false, groundRing = true) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
 
@@ -830,18 +1029,21 @@
         const flash = new THREE.Mesh(new THREE.SphereGeometry(big ? 2.2 : 1.3, 10, 8), flashMat);
         group.add(flash);
 
-        const ringMatExp = new THREE.MeshBasicMaterial({
-          color: 0xff8c42,
-          transparent: true,
-          opacity: 0.9,
-          side: THREE.DoubleSide,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        });
-        const shockRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 24), ringMatExp);
-        shockRing.rotation.x = -Math.PI / 2;
-        shockRing.position.y = -y + 0.08;
-        group.add(shockRing);
+        let shockRing = null;
+        if (groundRing) {
+          const ringMatExp = new THREE.MeshBasicMaterial({
+            color: 0xff8c42,
+            transparent: true,
+            opacity: 0.9,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          shockRing = new THREE.Mesh(new THREE.RingGeometry(0.6, 1.0, 24), ringMatExp);
+          shockRing.rotation.x = -Math.PI / 2;
+          shockRing.position.y = -y + 0.08;
+          group.add(shockRing);
+        }
 
         const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffcc66 });
         const sparkMeshes = [];
@@ -885,11 +1087,20 @@
         }
       }
 
+      function damageEnemyCar(e, points, stunTime) {
+        if (e.stun > 0) return false;
+        e.stun = stunTime;
+        e.flash = 0;
+        score += points;
+        spawnExplosion(e.group.position.x, 1.25, e.group.position.z, true, true);
+        return true;
+      }
+
       function explodeBomb(bomb) {
         const { x, y, z } = bomb.mesh.position;
         scene.remove(bomb.mesh);
         bomb.mesh.children[2].geometry.dispose();
-        spawnExplosion(x, Math.max(y, 0.6), z, false);
+        spawnExplosion(x, Math.max(y, 0.6), z, false, true);
 
         cameraShake = Math.max(cameraShake, 0.45);
 
@@ -905,6 +1116,13 @@
             direct
           );
         }
+
+        for (const e of enemyCars) {
+          const d = Math.hypot(x - e.group.position.x, z - e.group.position.z);
+          if (d < 9.2) {
+            damageEnemyCar(e, d < 5.2 ? 250 : 150, d < 5.2 ? 5.2 : 3.6);
+          }
+        }
       }
 
       function explodeRocket(rocket, hitCar) {
@@ -913,11 +1131,102 @@
         rocket.mesh.children.slice(2).forEach(m => m.geometry.dispose());
 
         if (hitCar) {
-          spawnExplosion(x, Math.max(y, 1.0), z, true);
+          spawnExplosion(x, Math.max(y, 1.0), z, true, true);
           applyCarDamage(2, 600, 2.8, true);
         } else {
-          spawnExplosion(x, Math.max(y, 0.6), z, false);
+          spawnExplosion(x, Math.max(y, 0.6), z, false, true);
           cameraShake = Math.max(cameraShake, 0.32);
+        }
+      }
+
+      // === ENEMY FIRE ===
+      function fireEnemyShot(e, horizDist) {
+        const carYaw = e.group.rotation.y;
+        const fx = -Math.sin(carYaw);
+        const fz = -Math.cos(carYaw);
+
+        const ox = e.group.position.x + fx * 1.2;
+        const oy = e.group.position.y + 1.45;
+        const oz = e.group.position.z + fz * 1.2;
+
+        const shotSpeedPerFrame = 0.72;
+        const speedPerSec = shotSpeedPerFrame * 60;
+        const dxH = helicopter.position.x - ox;
+        const dyH = helicopter.position.y + 0.4 - oy;
+        const dzH = helicopter.position.z - oz;
+        const dist3D = Math.hypot(dxH, dyH, dzH) || 1;
+
+        const leadTime = Math.min(dist3D / speedPerSec, 1.4) * 0.55;
+        const spread = horizDist < 26 ? 1.5 : 2.8;
+
+        const tx = helicopter.position.x + heliVelX * leadTime + (Math.random() - 0.5) * spread;
+        const ty = Math.max(0.8, helicopter.position.y + 0.4 + heliVelY * leadTime + (Math.random() - 0.5) * spread * 0.7);
+        const tz = helicopter.position.z + heliVelZ * leadTime + (Math.random() - 0.5) * spread;
+
+        let dx = tx - ox;
+        let dy = ty - oy;
+        let dz = tz - oz;
+        const len = Math.hypot(dx, dy, dz) || 1;
+        dx /= len; dy /= len; dz /= len;
+
+        const vx = dx * shotSpeedPerFrame;
+        const vy = dy * shotSpeedPerFrame;
+        const vz = dz * shotSpeedPerFrame;
+
+        const dirVec = new THREE.Vector3(dx, dy, dz);
+
+        const group = new THREE.Group();
+        const tracer = new THREE.Mesh(enemyTracerGeo, enemyTracerMat);
+        tracer.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirVec);
+        group.add(tracer);
+
+        const core = new THREE.Mesh(enemyShotCoreGeo, enemyShotCoreMat);
+        core.position.copy(dirVec).multiplyScalar(0.55);
+        group.add(core);
+
+        const glow = new THREE.Mesh(enemyShotGlowGeo, enemyShotGlowMat);
+        glow.position.copy(dirVec).multiplyScalar(0.45);
+        group.add(glow);
+
+        group.position.set(ox, oy, oz);
+        scene.add(group);
+
+        enemyShots.push({
+          mesh: group,
+          vx,
+          vy,
+          vz,
+          age: 0,
+          maxAge: 3.2
+        });
+
+        e.flash = 0.12;
+      }
+
+      // === DAMAGE / HULL ===
+      function takeDamage(amount) {
+        if (invulnTimer > 0) return;
+        hull = Math.max(0, hull - amount);
+        hullRegenDelay = 2.8;
+        hitFlash = 1;
+        invulnTimer = 0.45;
+        cameraShake = Math.max(cameraShake, 0.55);
+
+        if (hull <= 0) {
+          score = Math.max(0, score - 250);
+          hull = 100;
+          invulnTimer = 2.4;
+          hullRegenDelay = 0;
+          speed = 0;
+          lift = 0;
+          steering = 0;
+          helicopter.position.set(
+            0,
+            12,
+            Math.max(MIN_Z + 30, Math.min(MAX_Z - 30, helicopter.position.z))
+          );
+          cameraShake = 1.1;
+          spawnExplosion(helicopter.position.x, helicopter.position.y, helicopter.position.z, true, false);
         }
       }
 
@@ -1002,6 +1311,11 @@
         if (helicopter.position.z < MIN_Z) { helicopter.position.z = MIN_Z; speed *= 0.6; }
         if (helicopter.position.z > MAX_Z) { helicopter.position.z = MAX_Z; speed *= 0.6; }
 
+        // Helicopter velocity in units/second for enemy lead
+        heliVelX = fwdX * speed * 60;
+        heliVelY = lift * 60;
+        heliVelZ = fwdZ * speed * 60;
+
         // === CAR CHASE ===
         if (carStun > 0) carStun -= dtRaw;
 
@@ -1055,6 +1369,104 @@
           ringMat.opacity = 0.72;
         }
 
+        // === ENEMY CAR UPDATE ===
+        for (const e of enemyCars) {
+          if (e.stun > 0) e.stun -= dtRaw;
+          const disabled = e.stun > 0;
+
+          const eSpeed = (disabled ? 0.035 : 0.115) * dt;
+          e.group.position.z += e.dirZ * eSpeed;
+          if (Math.abs(e.group.position.z) > 350) {
+            e.dirZ = -Math.sign(e.group.position.z);
+            e.group.position.z = Math.sign(e.group.position.z) * 350;
+          }
+
+          const targetEX = Math.max(-3.8, Math.min(3.8, Math.sin(now * 0.0011 + e.weavePhase) * 2.8));
+          e.group.position.x += (targetEX - e.group.position.x) * Math.min(3 * dtRaw, 1);
+
+          const baseEnemyYaw = e.dirZ < 0 ? 0 : Math.PI;
+          let eYawDiff = baseEnemyYaw - e.group.rotation.y;
+          while (eYawDiff > Math.PI) eYawDiff -= Math.PI * 2;
+          while (eYawDiff < -Math.PI) eYawDiff += Math.PI * 2;
+          e.group.rotation.y += eYawDiff * Math.min(5 * dtRaw, 1);
+
+          // Turret tracking
+          if (!disabled) {
+            const dx = helicopter.position.x - e.group.position.x;
+            const dz = helicopter.position.z - e.group.position.z;
+            const dy = (helicopter.position.y + 0.4) - (e.group.position.y + 1.32);
+            const hDist = Math.hypot(dx, dz) || 1;
+            const worldYaw = Math.atan2(-dx, -dz);
+            let localYaw = worldYaw - e.group.rotation.y;
+            while (localYaw > Math.PI) localYaw -= Math.PI * 2;
+            while (localYaw < -Math.PI) localYaw += Math.PI * 2;
+            e.turret.rotation.y += (localYaw - e.turret.rotation.y) * Math.min(8 * dtRaw, 1);
+            const targetPitch = Math.max(-0.1, Math.min(1.1, Math.atan2(dy, hDist)));
+            e.turret.rotation.x += (targetPitch - e.turret.rotation.x) * Math.min(8 * dtRaw, 1);
+          }
+
+          // Flash / disabled visuals
+          if (e.flash > 0) {
+            e.flash -= dtRaw;
+            e.lightMat.color.setHex(0xffdd88);
+            e.underMat.opacity = 0.34;
+          } else if (disabled) {
+            e.lightMat.color.setHex(0x441a1a);
+            e.underMat.opacity = 0.08;
+          } else {
+            e.lightMat.color.setHex(0xff3344);
+            e.underMat.opacity = 0.22;
+          }
+
+          // Firing logic
+          if (!disabled) {
+            const hDist = Math.hypot(
+              helicopter.position.x - e.group.position.x,
+              helicopter.position.z - e.group.position.z
+            );
+            const heliY = helicopter.position.y;
+            if (hDist < 64 && heliY > 2 && heliY < 60) {
+              e.fireTimer -= dtRaw;
+              if (e.fireTimer <= 0) {
+                fireEnemyShot(e, hDist);
+                e.fireTimer = (hDist < 26 ? 1.1 : 1.6) + Math.random() * 0.9;
+              }
+            } else {
+              e.fireTimer = Math.max(e.fireTimer - dtRaw * 0.25, 0.35);
+            }
+          } else {
+            e.fireTimer = Math.max(e.fireTimer, 0.9);
+          }
+        }
+
+        // === ENEMY SHOTS UPDATE ===
+        for (let i = enemyShots.length - 1; i >= 0; i--) {
+          const s = enemyShots[i];
+          s.age += dtRaw;
+          s.mesh.position.x += s.vx * dt;
+          s.mesh.position.y += s.vy * dt;
+          s.mesh.position.z += s.vz * dt;
+
+          if (invulnTimer <= 0) {
+            const hx = s.mesh.position.x - helicopter.position.x;
+            const hy = s.mesh.position.y - (helicopter.position.y + 0.5);
+            const hz = s.mesh.position.z - helicopter.position.z;
+            const hitR = 2.05;
+            if (hx * hx + hy * hy + hz * hz < hitR * hitR) {
+              takeDamage(11);
+              spawnExplosion(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, false, false);
+              scene.remove(s.mesh);
+              enemyShots.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (s.mesh.position.y <= 0.4 || s.age >= s.maxAge) {
+            scene.remove(s.mesh);
+            enemyShots.splice(i, 1);
+          }
+        }
+
         // === BOMB UPDATE ===
         if (bombCooldown > 0) bombCooldown = Math.max(0, bombCooldown - dtRaw);
         bombBtn.classList.toggle('cooldown', bombCooldown > 0);
@@ -1087,7 +1499,7 @@
           const r = rockets[i];
           r.age += dtRaw;
 
-          // Mild forward-cone homing assist toward the car
+          // Mild forward-cone homing assist toward the target car
           const tx = car.position.x - r.mesh.position.x;
           const ty = 0.9 - r.mesh.position.y;
           const tz = car.position.z - r.mesh.position.z;
@@ -1125,6 +1537,24 @@
           const flicker = 0.75 + Math.random() * 0.55;
           r.flame.scale.set(1, flicker, 1);
 
+          // Enemy gun-car hit
+          let hitEnemy = null;
+          for (const e of enemyCars) {
+            if (e.stun > 0) continue;
+            const ed = Math.hypot(r.mesh.position.x - e.group.position.x, r.mesh.position.z - e.group.position.z);
+            if (ed < 3.9 && r.mesh.position.y < 5.5) {
+              hitEnemy = e;
+              break;
+            }
+          }
+          if (hitEnemy) {
+            damageEnemyCar(hitEnemy, 350, 6.0);
+            scene.remove(r.mesh);
+            r.mesh.children.slice(2).forEach(m => m.geometry.dispose());
+            rockets.splice(i, 1);
+            continue;
+          }
+
           const hitCar =
             Math.hypot(r.mesh.position.x - car.position.x, r.mesh.position.z - car.position.z) < 4.2 &&
             r.mesh.position.y < 5.5;
@@ -1149,9 +1579,11 @@
           ex.flash.scale.setScalar(flashScale);
           ex.flash.material.opacity = (1 - t) * 0.95;
 
-          const ringScale = 1 + t * (ex.big ? 9.5 : 6.5);
-          ex.shockRing.scale.setScalar(ringScale);
-          ex.shockRing.material.opacity = (1 - t) * 0.85;
+          if (ex.shockRing) {
+            const ringScale = 1 + t * (ex.big ? 9.5 : 6.5);
+            ex.shockRing.scale.setScalar(ringScale);
+            ex.shockRing.material.opacity = (1 - t) * 0.85;
+          }
 
           for (const sp of ex.sparkMeshes) {
             sp.mesh.position.x += sp.vx * dt;
@@ -1169,6 +1601,18 @@
             explosions.splice(i, 1);
           }
         }
+
+        // === HULL UPDATE ===
+        if (invulnTimer > 0) invulnTimer -= dtRaw;
+        if (hullRegenDelay > 0) hullRegenDelay -= dtRaw;
+        else if (hull < 100) hull = Math.min(100, hull + 4.5 * dtRaw);
+
+        hitFlash = Math.max(0, hitFlash - dtRaw * 2.2);
+        damageVignette.style.opacity = Math.min(1, hitFlash * 0.9).toFixed(3);
+
+        hullFill.style.width = `${Math.max(0, Math.min(100, hull))}%`;
+        hullText.textContent = Math.max(0, Math.round(hull));
+        hullHud.classList.toggle('danger', hull < 40);
 
         // === HUD ===
         chaseHud.classList.toggle('locked', isLocked);
