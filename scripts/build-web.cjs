@@ -1,5 +1,5 @@
 // scripts/build-web.cjs
-// THUNDEROLL - Web Asset Builder
+// THUNDEROLL - Babylon.js Asset Builder
 
 const fs = require('fs');
 const path = require('path');
@@ -9,24 +9,29 @@ const output = path.join(root, 'www');
 
 fs.mkdirSync(output, { recursive: true });
 
-const files = [
-  'index.html',
-  'three.min.js'
-];
-
-for (const file of files) {
-  const source = path.join(root, file);
-  const destination = path.join(output, file);
-
+function copy(source, destination) {
   if (!fs.existsSync(source)) {
-    throw new Error(
-      `Required Thunderoll file missing: ${file}`
-    );
+    throw new Error(`Missing file: ${source}`);
   }
 
   fs.copyFileSync(source, destination);
 
-  console.log(`Copied: ${file}`);
+  console.log(`Copied: ${destination}`);
 }
 
-console.log('Thunderoll web assets ready.');
+copy(
+  path.join(root, 'index.html'),
+  path.join(output, 'index.html')
+);
+
+copy(
+  path.join(
+    root,
+    'node_modules',
+    'babylonjs',
+    'babylon.js'
+  ),
+  path.join(output, 'babylon.js')
+);
+
+console.log('Thunderoll Babylon assets ready.');
