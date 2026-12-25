@@ -1,9 +1,3 @@
-
----
-
-## 2. Updated `index.html` (with in-game Crew Credits card)
-
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -195,7 +189,6 @@
     .btn.rocket:active, .btn.rocket.active { background: rgba(255, 190, 70, 0.25); }
     .btn.rocket.cooldown { opacity: 0.42; }
 
-    /* === INTERMISSION OVERLAY === */
     .intermission {
       position: fixed;
       inset: 0;
@@ -266,9 +259,7 @@
       background: rgba(255,255,255,0.04);
       border-left: 3px solid #4ecdc4;
     }
-    .dialogue-line.copilot {
-      border-left-color: #ffbe46;
-    }
+    .dialogue-line.copilot { border-left-color: #ffbe46; }
     .speaker {
       font-weight: 800;
       font-size: 0.66rem;
@@ -287,11 +278,7 @@
       gap: 8px;
       margin-top: 14px;
     }
-    .action-left {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
+    .action-left { display: flex; gap: 6px; align-items: center; }
     .resume-btn {
       flex: 1;
       min-width: 120px;
@@ -309,71 +296,57 @@
     }
     .resume-btn:active { transform: scale(0.97); }
 
-    /* === CREDITS VIEW === */
-    .credits-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-top: 4px;
-    }
+    .credits-list { display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
     .credit-member {
-      display: flex;
-      flex-direction: column;
-      padding: 7px 10px;
-      border-radius: 9px;
-      background: rgba(255,255,255,0.04);
-      border-left: 3px solid #4ecdc4;
+      display: flex; flex-direction: column; padding: 7px 10px; border-radius: 9px;
+      background: rgba(255,255,255,0.04); border-left: 3px solid #4ecdc4;
     }
     .credit-member.director { border-left-color: #ff9ed8; }
     .credit-member.creative { border-left-color: #ffbe46; }
     .credit-member.debug { border-left-color: #7ef7c8; }
     .credit-member.strategy { border-left-color: #8ab4ff; }
     .credit-member.coder { border-left-color: #ff6f91; }
-
-    .credit-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 2px;
-    }
-    .credit-name {
-      font-size: 0.78rem;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #fff;
-    }
-    .credit-role {
-      font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: #8df5ec;
-      opacity: 0.9;
-    }
-    .credit-desc {
-      font-size: 0.7rem;
-      line-height: 1.38;
-      color: #cfd6ee;
-    }
+    .credit-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+    .credit-name { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.5px; color: #fff; }
+    .credit-role { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: #8df5ec; opacity: 0.9; }
+    .credit-desc { font-size: 0.7rem; line-height: 1.38; color: #cfd6ee; }
     .credit-quote {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(78, 205, 196, 0.08);
-      border: 1px dashed rgba(78, 205, 196, 0.35);
-      font-size: 0.7rem;
-      line-height: 1.4;
-      color: #bfeee9;
-      text-align: center;
-      font-style: italic;
+      margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+      background: rgba(78, 205, 196, 0.08); border: 1px dashed rgba(78, 205, 196, 0.35);
+      font-size: 0.7rem; line-height: 1.4; color: #bfeee9; text-align: center; font-style: italic;
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="./three.min.js"></script>
   <script>
     if (!window.THREE) {
-      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>');
     }
+  </script>
+  <script>
+    window.__thunderollPaused = false;
+    window.__thunderollResetClock = false;
+
+    window.ThunderollPause = function () {
+      window.__thunderollPaused = true;
+    };
+
+    window.ThunderollResume = function () {
+      window.__thunderollPaused = false;
+      window.__thunderollResetClock = true;
+    };
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) window.ThunderollPause();
+      else window.ThunderollResume();
+    });
+
+    window.addEventListener('blur', function () {
+      window.ThunderollPause();
+    });
+
+    window.addEventListener('focus', function () {
+      window.ThunderollResume();
+    });
   </script>
 </head>
 <body>
@@ -406,7 +379,6 @@
   <div class="radio-ticker" id="radioTicker"></div>
   <div class="damage-vignette" id="damageVignette"></div>
 
-  <!-- === STORY INTERMISSION OVERLAY === -->
   <div class="intermission" id="intermission">
     <div class="story-card">
       <div class="story-kicker">THUNDEROLL — INTERMISSION</div>
@@ -426,37 +398,21 @@
   <div class="controls">
     <div class="btn-group">
       <div class="row">
-        <button class="btn" id="btnLeft">
-          <span class="icon">↺</span><span class="lbl">TURN</span>
-        </button>
-        <button class="btn" id="btnRight">
-          <span class="icon">↻</span><span class="lbl">TURN</span>
-        </button>
+        <button class="btn" id="btnLeft"><span class="icon">↺</span><span class="lbl">TURN</span></button>
+        <button class="btn" id="btnRight"><span class="icon">↻</span><span class="lbl">TURN</span></button>
       </div>
       <div class="row">
-        <button class="btn" id="btnUp">
-          <span class="icon">⬆️</span><span class="lbl">UP</span>
-        </button>
-        <button class="btn" id="btnDown">
-          <span class="icon">⬇️</span><span class="lbl">DOWN</span>
-        </button>
+        <button class="btn" id="btnUp"><span class="icon">⬆️</span><span class="lbl">UP</span></button>
+        <button class="btn" id="btnDown"><span class="icon">⬇️</span><span class="lbl">DOWN</span></button>
       </div>
     </div>
 
     <div class="btn-group">
-      <button class="btn big" id="btnForward">
-        <span class="icon">⏩</span><span class="lbl">THROTTLE</span>
-      </button>
+      <button class="btn big" id="btnForward"><span class="icon">⏩</span><span class="lbl">THROTTLE</span></button>
       <div class="row">
-        <button class="btn rocket" id="btnRocket">
-          <span class="icon">🚀</span><span class="lbl">ROCKET</span>
-        </button>
-        <button class="btn bomb" id="btnBomb">
-          <span class="icon">💣</span><span class="lbl">BOMB</span>
-        </button>
-        <button class="btn" id="btnBackward">
-          <span class="icon">⏪</span><span class="lbl">BRAKE</span>
-        </button>
+        <button class="btn rocket" id="btnRocket"><span class="icon">🚀</span><span class="lbl">ROCKET</span></button>
+        <button class="btn bomb" id="btnBomb"><span class="icon">💣</span><span class="lbl">BOMB</span></button>
+        <button class="btn" id="btnBackward"><span class="icon">⏪</span><span class="lbl">BRAKE</span></button>
       </div>
     </div>
   </div>
@@ -486,7 +442,6 @@
       const btnIntermission = document.getElementById('btnIntermission');
       const btnAudio = document.getElementById('btnAudio');
 
-      // === RENDERER ===
       const renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
@@ -495,23 +450,15 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
 
-      // === SCENE & FOG ===
       const BASE_SKY = new THREE.Color(0x070916);
       const FLASH_SKY = new THREE.Color(0x3a4278);
       const scene = new THREE.Scene();
       scene.background = BASE_SKY.clone();
       scene.fog = new THREE.FogExp2(0x070916, 0.0044);
 
-      // === CAMERA ===
-      const camera = new THREE.PerspectiveCamera(
-        62,
-        window.innerWidth / window.innerHeight,
-        0.5,
-        560
-      );
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 560);
       camera.position.set(0, 13, 294);
 
-      // === LIGHTING ===
       const hemi = new THREE.HemisphereLight(0x6a7acc, 0x191026, 0.85);
       scene.add(hemi);
 
@@ -519,7 +466,6 @@
       moon.position.set(40, 70, -20);
       scene.add(moon);
 
-      // === SHARED MATERIALS ===
       const darkMetalMat = new THREE.MeshLambertMaterial({ color: 0x262638 });
       const groundMat = new THREE.MeshLambertMaterial({ color: 0x131120 });
       const roadMat = new THREE.MeshLambertMaterial({ color: 0x0c0b14 });
@@ -529,7 +475,6 @@
       const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe8a8 });
       const gateMat = new THREE.MeshBasicMaterial({ color: 0xffaa3b });
 
-      // === GROUND, QUAY & HARBOUR WATER (+X side) ===
       const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 800), groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.position.x = -30;
@@ -600,7 +545,6 @@
         }
       })();
 
-      // === ROAD ===
       const road = new THREE.Mesh(new THREE.PlaneGeometry(12, 800), roadMat);
       road.rotation.x = -Math.PI / 2;
       road.position.y = 0.02;
@@ -631,7 +575,6 @@
         scene.add(stripeMesh);
       })();
 
-      // === BUILDINGS (Left side = city canyon) ===
       function makeWindowTexture() {
         const c = document.createElement('canvas');
         c.width = 64;
@@ -658,12 +601,7 @@
         return tex;
       }
 
-      const windowTextures = [
-        makeWindowTexture(),
-        makeWindowTexture(),
-        makeWindowTexture(),
-        makeWindowTexture()
-      ];
+      const windowTextures = [makeWindowTexture(), makeWindowTexture(), makeWindowTexture(), makeWindowTexture()];
 
       function createBuilding(x, z, w, h, d, faceIndex) {
         const geo = new THREE.BoxGeometry(w, h, d);
@@ -707,7 +645,6 @@
         }
       }
 
-      // === ORB TREES & QUAY LIGHTS ===
       const trunkGeo = new THREE.CylinderGeometry(0.04, 0.05, 2.2, 6);
       const orbGeo = new THREE.SphereGeometry(0.85, 10, 8);
 
@@ -752,11 +689,7 @@
         }
       }
 
-      // === GATEWAY ===
-      const gate = new THREE.Mesh(
-        new THREE.TorusGeometry(6, 0.35, 12, 42),
-        gateMat
-      );
+      const gate = new THREE.Mesh(new THREE.TorusGeometry(6, 0.35, 12, 42), gateMat);
       gate.rotation.x = Math.PI / 2;
       gate.position.set(0, 7, -350);
       scene.add(gate);
@@ -765,7 +698,6 @@
       gateLight.position.set(0, 7, -350);
       scene.add(gateLight);
 
-      // === HELIPADS (Land & Refuel / Coffee) ===
       const helipads = [];
 
       function createHelipad(x, z) {
@@ -808,9 +740,7 @@
       createHelipad(25.5, -20);
       createHelipad(25.5, -230);
 
-      // === TARGET CAR (Bank Robbers) ===
       const car = new THREE.Group();
-
       const carBodyMat = new THREE.MeshLambertMaterial({ color: 0x1b2236 });
       const carTrimMat = new THREE.MeshLambertMaterial({ color: 0x0e1018 });
       const carCabinMat = new THREE.MeshLambertMaterial({ color: 0x0b0f1a, transparent: true, opacity: 0.85 });
@@ -897,7 +827,6 @@
       car.position.set(0, 0, 238);
       scene.add(car);
 
-      // === NARCO SPEEDBOATS ===
       const boats = [];
       const boatWakeMat = new THREE.MeshBasicMaterial({
         color: 0x4ce6f5,
@@ -976,15 +905,9 @@
       createNarcoBoat(46, 120, -1, 0.27);
       createNarcoBoat(64, -90, 1, 0.31);
 
-      // === HELICOPTER ===
       const helicopter = new THREE.Group();
-
       const bodyMat = new THREE.MeshLambertMaterial({ color: 0x354766 });
-      const cockpitMat = new THREE.MeshLambertMaterial({
-        color: 0x101522,
-        transparent: true,
-        opacity: 0.72
-      });
+      const cockpitMat = new THREE.MeshLambertMaterial({ color: 0x101522, transparent: true, opacity: 0.72 });
 
       const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 2.8), bodyMat);
       body.position.y = 0.5;
@@ -1069,7 +992,6 @@
       helicopter.rotation.y = 0;
       scene.add(helicopter);
 
-      // === HOSTILE GUN-CARS ===
       const enemyCars = [];
       const enemyShots = [];
 
@@ -1174,7 +1096,6 @@
         turret.add(muzzle);
 
         group.add(turret);
-
         group.position.set(0, 0, startZ);
         scene.add(group);
 
@@ -1197,7 +1118,6 @@
       createEnemyCar(35, -1);
       createEnemyCar(-190, 1);
 
-      // === INTERMISSION STORY DATA ===
       const INTERMISSION_SCENES = [
         {
           title: 'Heading Home',
@@ -1238,46 +1158,19 @@
       ];
 
       const CREW_CREDITS = [
-        {
-          name: 'Director@thunderoll (Dan)',
-          role: 'Director / Creator',
-          cls: 'director',
-          desc: 'The visionary who imagined Thunderoll from the very beginning. Sets the creative direction, story, heart, and makes the final calls.'
-        },
-        {
-          name: 'Deepseek@thunderoll',
-          role: 'Lead Coder',
-          cls: 'coder',
-          desc: 'Builds the core game, flight mechanics, city environments, controls, and all underlying technical foundations.'
-        },
-        {
-          name: 'Mico@thunderoll',
-          role: 'Strategist / Advisor',
-          cls: 'strategy',
-          desc: 'Guides the big picture, checks for market gaps, advises on design philosophy, and keeps the project grounded.'
-        },
-        {
-          name: 'Claude@thunderoll',
-          role: 'Debugger',
-          cls: 'debug',
-          desc: 'Polishes, troubleshoots, finds the bugs, refines the code, and smooths out every rough edge.'
-        },
-        {
-          name: 'Dola@thunderoll',
-          role: 'Creative Director',
-          cls: 'creative',
-          desc: 'Shapes the story, characters, dialogue, atmosphere, READMEs, and all the creative flavour.'
-        }
+        { name: 'Director@thunderoll (Dan)', role: 'Director / Creator', cls: 'director', desc: 'The visionary who imagined Thunderoll from the very beginning. Sets the creative direction, story, heart, and makes the final calls.' },
+        { name: 'Deepseek@thunderoll', role: 'Lead Coder', cls: 'coder', desc: 'Builds the core game, flight mechanics, city environments, controls, and all underlying technical foundations.' },
+        { name: 'Mico@thunderoll', role: 'Strategist / Advisor', cls: 'strategy', desc: 'Guides the big picture, checks for market gaps, advises on design philosophy, and keeps the project grounded.' },
+        { name: 'Claude@thunderoll', role: 'Debugger', cls: 'debug', desc: 'Polishes, troubleshoots, finds the bugs, refines the code, and smooths out every rough edge.' },
+        { name: 'Dola@thunderoll', role: 'Creative Director', cls: 'creative', desc: 'Shapes the story, characters, dialogue, atmosphere, READMEs, and all the creative flavour.' }
       ];
 
       let intermissionIndex = 0;
       let intermissionOpen = false;
-      let showingCredits = false;
       let intermissionTimer = 600;
       let radioTimeout = null;
 
       function renderIntermissionScene(idx) {
-        showingCredits = false;
         const sceneData = INTERMISSION_SCENES[idx % INTERMISSION_SCENES.length];
         storyTitleEl.textContent = sceneData.title;
         storySceneEl.textContent = `SCENE ${(idx % INTERMISSION_SCENES.length) + 1} OF ${INTERMISSION_SCENES.length}`;
@@ -1291,7 +1184,6 @@
       }
 
       function renderCredits() {
-        showingCredits = true;
         storyTitleEl.textContent = 'The Thunderoll Crew';
         storySceneEl.textContent = 'COLLABORATION FILE';
         storyDialogueEl.innerHTML = '';
@@ -1335,22 +1227,22 @@
         showRadio('PILOT: Rotors up. Back to business.');
       }
 
+      window.ThunderollHandleBack = function () {
+        if (intermissionOpen) {
+          closeIntermission();
+          return true;
+        }
+        return false;
+      };
+
       btnNextScene.addEventListener('click', () => {
         intermissionIndex = (intermissionIndex + 1) % INTERMISSION_SCENES.length;
         renderIntermissionScene(intermissionIndex);
       });
 
-      btnCredits.addEventListener('click', () => {
-        renderCredits();
-      });
-
-      btnResumeFlight.addEventListener('click', () => {
-        closeIntermission();
-      });
-
-      btnIntermission.addEventListener('click', () => {
-        openIntermission();
-      });
+      btnCredits.addEventListener('click', renderCredits);
+      btnResumeFlight.addEventListener('click', closeIntermission);
+      btnIntermission.addEventListener('click', openIntermission);
 
       function showRadio(text) {
         radioTicker.textContent = text;
@@ -1361,7 +1253,6 @@
         }, 3400);
       }
 
-      // === SYNTHWAVE AUDIO (OPTIONAL, TOGGLEABLE) ===
       let audioCtx = null;
       let synthGain = null;
       let audioOn = false;
@@ -1423,7 +1314,6 @@
 
       btnAudio.addEventListener('click', toggleAudio);
 
-      // === FLIGHT PHYSICS ===
       let speed = 0;
       let lift = 0;
       let steering = 0;
@@ -1442,7 +1332,6 @@
       const MIN_X = -55, MAX_X = 150;
       const MIN_Z = -420, MAX_Z = 400;
 
-      // === CHASE + WEAPON + HULL STATE ===
       let score = 0;
       let isLocked = false;
       let carEvasion = 0;
@@ -1494,17 +1383,13 @@
       function setKeyState(keyName, isDown) {
         if (intermissionOpen) return;
         if (keyName === 'bomb') {
-          if (isDown && !keys.bomb) {
-            dropBomb();
-          }
+          if (isDown && !keys.bomb) dropBomb();
           keys.bomb = isDown;
           bombBtn.classList.toggle('active', isDown);
           return;
         }
         if (keyName === 'rocket') {
-          if (isDown && !keys.rocket) {
-            fireRocket();
-          }
+          if (isDown && !keys.rocket) fireRocket();
           keys.rocket = isDown;
           rocketBtn.classList.toggle('active', isDown);
           return;
@@ -1584,7 +1469,6 @@
         }
       });
 
-      // === BOMB CREATION ===
       const bombGeoBody = new THREE.CylinderGeometry(0.16, 0.2, 0.55, 8);
       const bombGeoNose = new THREE.ConeGeometry(0.2, 0.35, 8);
       const bombBodyMat = new THREE.MeshLambertMaterial({ color: 0x22242e });
@@ -1628,7 +1512,6 @@
         cameraShake = Math.max(cameraShake, 0.12);
       }
 
-      // === ROCKET CREATION ===
       const rocketBodyGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.85, 8);
       const rocketNoseGeo = new THREE.ConeGeometry(0.11, 0.34, 8);
       const rocketBodyMat = new THREE.MeshLambertMaterial({ color: 0xc8ccd8 });
@@ -1703,7 +1586,6 @@
         cameraShake = Math.max(cameraShake, 0.18);
       }
 
-      // === EXPLOSIONS ===
       function spawnExplosion(x, y, z, big = false, groundRing = true) {
         const group = new THREE.Group();
         group.position.set(x, y, z);
@@ -1800,27 +1682,18 @@
         const blast = distToCar < 9.8;
 
         if (blast) {
-          applyCarDamage(
-            direct ? 2 : 1,
-            direct ? 500 : 250,
-            direct ? 2.6 : 1.9,
-            direct
-          );
+          applyCarDamage(direct ? 2 : 1, direct ? 500 : 250, direct ? 2.6 : 1.9, direct);
         }
 
         for (const e of enemyCars) {
           const d = Math.hypot(x - e.group.position.x, z - e.group.position.z);
-          if (d < 9.2) {
-            damageEnemyCar(e, d < 5.2 ? 250 : 150, d < 5.2 ? 5.2 : 3.6);
-          }
+          if (d < 9.2) damageEnemyCar(e, d < 5.2 ? 250 : 150, d < 5.2 ? 5.2 : 3.6);
         }
 
         for (const b of boats) {
           if (!b.active) continue;
           const bd = Math.hypot(x - b.group.position.x, z - b.group.position.z);
-          if (bd < 8.5) {
-            disableBoat(b);
-          }
+          if (bd < 8.5) disableBoat(b);
         }
       }
 
@@ -1849,7 +1722,6 @@
         showRadio('CO-PILOT: Narco boat dead in the water! +700');
       }
 
-      // === ENEMY FIRE ===
       function fireEnemyShot(e, horizDist) {
         const carYaw = e.group.rotation.y;
         const fx = -Math.sin(carYaw);
@@ -1901,19 +1773,10 @@
         group.position.set(ox, oy, oz);
         scene.add(group);
 
-        enemyShots.push({
-          mesh: group,
-          vx,
-          vy,
-          vz,
-          age: 0,
-          maxAge: 3.2
-        });
-
+        enemyShots.push({ mesh: group, vx, vy, vz, age: 0, maxAge: 3.2 });
         e.flash = 0.12;
       }
 
-      // === DAMAGE / HULL ===
       function takeDamage(amount) {
         if (invulnTimer > 0) return;
         hull = Math.max(0, hull - amount);
@@ -1931,18 +1794,13 @@
           speed = 0;
           lift = 0;
           steering = 0;
-          helicopter.position.set(
-            0,
-            12,
-            Math.max(MIN_Z + 30, Math.min(MAX_Z - 30, helicopter.position.z))
-          );
+          helicopter.position.set(0, 12, Math.max(MIN_Z + 30, Math.min(MAX_Z - 30, helicopter.position.z)));
           cameraShake = 1.1;
           spawnExplosion(helicopter.position.x, helicopter.position.y, helicopter.position.z, true, false);
           showRadio('CO-PILOT: Hard reset! We are back in the air.');
         }
       }
 
-      // === LIGHTNING STATE ===
       let nextLightning = 2 + Math.random() * 5;
       let flashTimer = 0;
 
@@ -1958,6 +1816,17 @@
 
       function animate(now) {
         requestAnimationFrame(animate);
+
+        if (window.__thunderollPaused) {
+          lastTime = now;
+          renderer.render(scene, camera);
+          return;
+        }
+
+        if (window.__thunderollResetClock) {
+          window.__thunderollResetClock = false;
+          lastTime = now;
+        }
 
         const dtRaw = Math.min((now - lastTime) / 1000, 0.1);
         lastTime = now;
@@ -1977,7 +1846,6 @@
           return;
         }
 
-        // ⚡ Storm flash
         nextLightning -= dtRaw;
         if (nextLightning <= 0) {
           flashTimer = 0.14;
@@ -2039,7 +1907,6 @@
         heliVelY = lift * 60;
         heliVelZ = fwdZ * speed * 60;
 
-        // === HELIPAD REFUEL / COFFEE CHECK ===
         for (const pad of helipads) {
           if (pad.cooldown > 0) pad.cooldown -= dtRaw;
           const d = Math.hypot(helicopter.position.x - pad.x, helicopter.position.z - pad.z);
@@ -2057,7 +1924,6 @@
           }
         }
 
-        // === CAR CHASE ===
         if (carStun > 0) carStun -= dtRaw;
 
         const horizDist = Math.hypot(car.position.x - helicopter.position.x, car.position.z - helicopter.position.z);
@@ -2089,404 +1955,4 @@
         isLocked = (horizDist < 9.5 && vertDist < 28 && carStun <= 0);
         if (isLocked) score += 30 * dtRaw;
 
-        const damagePulse = carStun > 0 ? (0.5 + 0.5 * Math.sin(now * 0.02)) : 0;
-        carBodyMat.color.copy(carBodyBaseColor).lerp(carBodyStunColor, damagePulse * 0.85);
-        tailMat.color.setHex(carStun > 0 ? 0xffaa33 : 0xff2233);
-
-        const pulse = 1 + Math.sin(now * 0.006) * 0.08 + (isLocked ? 0.12 : 0) + (carStun > 0 ? 0.18 : 0);
-        targetRing.scale.setScalar(pulse);
-
-        if (carStun > 0) {
-          ringMat.color.copy(ringColorStun);
-          roofLightMat.color.copy(ringColorStun);
-          ringMat.opacity = 0.95;
-        } else if (isLocked) {
-          ringMat.color.copy(ringColorLocked);
-          roofLightMat.color.copy(ringColorLocked);
-          ringMat.opacity = 0.95;
-        } else {
-          ringMat.color.copy(ringColorNormal);
-          roofLightMat.color.copy(ringColorNormal);
-          ringMat.opacity = 0.72;
-        }
-
-        // === NARCO BOATS UPDATE ===
-        for (const b of boats) {
-          if (!b.active) {
-            b.respawn -= dtRaw;
-            if (b.respawn <= 0) {
-              b.active = true;
-              b.group.visible = true;
-              b.group.position.z = (Math.random() > 0.5 ? 1 : -1) * (250 + Math.random() * 80);
-              b.dirZ = -Math.sign(b.group.position.z);
-            }
-            continue;
-          }
-
-          b.group.position.z += b.dirZ * b.speed * dt;
-          if (Math.abs(b.group.position.z) > 360) {
-            b.dirZ = -Math.sign(b.group.position.z);
-            b.group.position.z = Math.sign(b.group.position.z) * 360;
-          }
-          const boatYaw = b.dirZ < 0 ? 0 : Math.PI;
-          let bYawDiff = boatYaw - b.group.rotation.y;
-          while (bYawDiff > Math.PI) bYawDiff -= Math.PI * 2;
-          while (bYawDiff < -Math.PI) bYawDiff += Math.PI * 2;
-          b.group.rotation.y += bYawDiff * Math.min(4 * dtRaw, 1);
-
-          b.group.position.y = -0.95 + Math.sin(now * 0.004 + b.x) * 0.12;
-          const haloPulse = 1 + Math.sin(now * 0.008 + b.x) * 0.08;
-          b.group.scale.setScalar(1);
-          b.haloMat.opacity = 0.55 + 0.2 * haloPulse;
-        }
-
-        // === ENEMY CAR UPDATE ===
-        for (const e of enemyCars) {
-          if (e.stun > 0) e.stun -= dtRaw;
-          const disabled = e.stun > 0;
-
-          const eSpeed = (disabled ? 0.035 : 0.115) * dt;
-          e.group.position.z += e.dirZ * eSpeed;
-          if (Math.abs(e.group.position.z) > 350) {
-            e.dirZ = -Math.sign(e.group.position.z);
-            e.group.position.z = Math.sign(e.group.position.z) * 350;
-          }
-
-          const targetEX = Math.max(-3.8, Math.min(3.8, Math.sin(now * 0.0011 + e.weavePhase) * 2.8));
-          e.group.position.x += (targetEX - e.group.position.x) * Math.min(3 * dtRaw, 1);
-
-          const baseEnemyYaw = e.dirZ < 0 ? 0 : Math.PI;
-          let eYawDiff = baseEnemyYaw - e.group.rotation.y;
-          while (eYawDiff > Math.PI) eYawDiff -= Math.PI * 2;
-          while (eYawDiff < -Math.PI) eYawDiff += Math.PI * 2;
-          e.group.rotation.y += eYawDiff * Math.min(5 * dtRaw, 1);
-
-          if (!disabled) {
-            const dx = helicopter.position.x - e.group.position.x;
-            const dz = helicopter.position.z - e.group.position.z;
-            const dy = (helicopter.position.y + 0.4) - (e.group.position.y + 1.32);
-            const hDist = Math.hypot(dx, dz) || 1;
-            const worldYaw = Math.atan2(-dx, -dz);
-            let localYaw = worldYaw - e.group.rotation.y;
-            while (localYaw > Math.PI) localYaw -= Math.PI * 2;
-            while (localYaw < -Math.PI) localYaw += Math.PI * 2;
-            e.turret.rotation.y += (localYaw - e.turret.rotation.y) * Math.min(8 * dtRaw, 1);
-            const targetPitch = Math.max(-0.1, Math.min(1.1, Math.atan2(dy, hDist)));
-            e.turret.rotation.x += (targetPitch - e.turret.rotation.x) * Math.min(8 * dtRaw, 1);
-          }
-
-          if (e.flash > 0) {
-            e.flash -= dtRaw;
-            e.lightMat.color.setHex(0xffdd88);
-            e.underMat.opacity = 0.34;
-          } else if (disabled) {
-            e.lightMat.color.setHex(0x441a1a);
-            e.underMat.opacity = 0.08;
-          } else {
-            e.lightMat.color.setHex(0xff3344);
-            e.underMat.opacity = 0.22;
-          }
-
-          if (!disabled) {
-            const hDist = Math.hypot(
-              helicopter.position.x - e.group.position.x,
-              helicopter.position.z - e.group.position.z
-            );
-            const heliY = helicopter.position.y;
-            if (hDist < 64 && heliY > 2 && heliY < 60) {
-              e.fireTimer -= dtRaw;
-              if (e.fireTimer <= 0) {
-                fireEnemyShot(e, hDist);
-                e.fireTimer = (hDist < 26 ? 1.1 : 1.6) + Math.random() * 0.9;
-              }
-            } else {
-              e.fireTimer = Math.max(e.fireTimer - dtRaw * 0.25, 0.35);
-            }
-          } else {
-            e.fireTimer = Math.max(e.fireTimer, 0.9);
-          }
-        }
-
-        // === ENEMY SHOTS UPDATE ===
-        for (let i = enemyShots.length - 1; i >= 0; i--) {
-          const s = enemyShots[i];
-          s.age += dtRaw;
-          s.mesh.position.x += s.vx * dt;
-          s.mesh.position.y += s.vy * dt;
-          s.mesh.position.z += s.vz * dt;
-
-          if (invulnTimer <= 0) {
-            const hx = s.mesh.position.x - helicopter.position.x;
-            const hy = s.mesh.position.y - (helicopter.position.y + 0.5);
-            const hz = s.mesh.position.z - helicopter.position.z;
-            const hitR = 2.05;
-            if (hx * hx + hy * hy + hz * hz < hitR * hitR) {
-              takeDamage(11);
-              spawnExplosion(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, false, false);
-              scene.remove(s.mesh);
-              enemyShots.splice(i, 1);
-              continue;
-            }
-          }
-
-          if (s.mesh.position.y <= 0.4 || s.age >= s.maxAge) {
-            scene.remove(s.mesh);
-            enemyShots.splice(i, 1);
-          }
-        }
-
-        // === BOMB UPDATE ===
-        if (bombCooldown > 0) bombCooldown = Math.max(0, bombCooldown - dtRaw);
-        bombBtn.classList.toggle('cooldown', bombCooldown > 0);
-
-        for (let i = bombs.length - 1; i >= 0; i--) {
-          const b = bombs[i];
-          b.vy -= 0.115 * dt;
-          b.mesh.position.x += b.vx * dt;
-          b.mesh.position.y += b.vy * dt;
-          b.mesh.position.z += b.vz * dt;
-          b.mesh.rotation.x += b.spin * dt;
-          b.mesh.rotation.z += b.spin * 0.6 * dt;
-
-          const hitCar =
-            Math.hypot(b.mesh.position.x - car.position.x, b.mesh.position.z - car.position.z) < 3.4 &&
-            b.mesh.position.y < 3.2;
-          const hitGround = b.mesh.position.y <= 0.55;
-
-          if (hitCar || hitGround) {
-            explodeBomb(b);
-            bombs.splice(i, 1);
-          }
-        }
-
-        // === ROCKET UPDATE ===
-        if (rocketCooldown > 0) rocketCooldown = Math.max(0, rocketCooldown - dtRaw);
-        rocketBtn.classList.toggle('cooldown', rocketCooldown > 0);
-
-        for (let i = rockets.length - 1; i >= 0; i--) {
-          const r = rockets[i];
-          r.age += dtRaw;
-
-          let targetX = car.position.x;
-          let targetY = 0.9;
-          let targetZ = car.position.z;
-
-          const overWater = r.mesh.position.x > 35;
-          if (overWater) {
-            let nearestBoat = null;
-            let bestDist = 999;
-            for (const b of boats) {
-              if (!b.active) continue;
-              const d = Math.hypot(b.group.position.x - r.mesh.position.x, b.group.position.z - r.mesh.position.z);
-              if (d < bestDist) {
-                bestDist = d;
-                nearestBoat = b;
-              }
-            }
-            if (nearestBoat) {
-              targetX = nearestBoat.group.position.x;
-              targetY = 0.6;
-              targetZ = nearestBoat.group.position.z;
-            }
-          }
-
-          const tx = targetX - r.mesh.position.x;
-          const ty = targetY - r.mesh.position.y;
-          const tz = targetZ - r.mesh.position.z;
-          const dist3D = Math.hypot(tx, ty, tz);
-
-          if (dist3D < 78 && dist3D > 3) {
-            const curSpeed = Math.hypot(r.vx, r.vz) || 1.65;
-            const nx = tx / dist3D;
-            const nz = tz / dist3D;
-            const dot = (r.vx / curSpeed) * nx + (r.vz / curSpeed) * nz;
-
-            if (dot > 0.35) {
-              const steer = Math.min(3.2 * dtRaw, 1);
-              let dirX = r.vx / curSpeed;
-              let dirZ = r.vz / curSpeed;
-              dirX += (nx - dirX) * steer;
-              dirZ += (nz - dirZ) * steer;
-              const len = Math.hypot(dirX, dirZ) || 1;
-              r.vx = (dirX / len) * curSpeed;
-              r.vz = (dirZ / len) * curSpeed;
-              if (dist3D < 35) {
-                r.vy += (Math.max(-0.5, Math.min(0.5, ty * 0.08)) - r.vy) * Math.min(4 * dtRaw, 1);
-              }
-            }
-          }
-
-          r.mesh.position.x += r.vx * dt;
-          r.mesh.position.y += r.vy * dt;
-          r.mesh.position.z += r.vz * dt;
-
-          const flatSpeed = Math.hypot(r.vx, r.vz) || 1;
-          r.mesh.rotation.y = Math.atan2(-r.vx, -r.vz);
-          r.mesh.rotation.x = Math.max(-0.5, Math.min(0.5, r.vy / flatSpeed));
-
-          const flicker = 0.75 + Math.random() * 0.55;
-          r.flame.scale.set(1, flicker, 1);
-
-          // Narco boat hit check
-          let hitBoat = false;
-          for (const b of boats) {
-            if (!b.active) continue;
-            const bd = Math.hypot(r.mesh.position.x - b.group.position.x, r.mesh.position.z - b.group.position.z);
-            if (bd < 4.6 && r.mesh.position.y < 4.8) {
-              disableBoat(b);
-              scene.remove(r.mesh);
-              r.mesh.children.slice(2).forEach(m => m.geometry.dispose());
-              rockets.splice(i, 1);
-              hitBoat = true;
-              break;
-            }
-          }
-          if (hitBoat) continue;
-
-          // Enemy gun-car hit
-          let hitEnemy = null;
-          for (const e of enemyCars) {
-            if (e.stun > 0) continue;
-            const ed = Math.hypot(r.mesh.position.x - e.group.position.x, r.mesh.position.z - e.group.position.z);
-            if (ed < 3.9 && r.mesh.position.y < 5.5) {
-              hitEnemy = e;
-              break;
-            }
-          }
-          if (hitEnemy) {
-            damageEnemyCar(hitEnemy, 350, 6.0);
-            scene.remove(r.mesh);
-            r.mesh.children.slice(2).forEach(m => m.geometry.dispose());
-            rockets.splice(i, 1);
-            continue;
-          }
-
-          const hitCar =
-            Math.hypot(r.mesh.position.x - car.position.x, r.mesh.position.z - car.position.z) < 4.2 &&
-            r.mesh.position.y < 5.5;
-          const hitGround = r.mesh.position.y <= 0.5;
-
-          if (hitCar) {
-            explodeRocket(r, true);
-            rockets.splice(i, 1);
-          } else if (hitGround || r.age >= r.maxAge) {
-            explodeRocket(r, false);
-            rockets.splice(i, 1);
-          }
-        }
-
-        // === EXPLOSION ANIMATION ===
-        for (let i = explosions.length - 1; i >= 0; i--) {
-          const ex = explosions[i];
-          ex.age += dtRaw;
-          const t = Math.min(ex.age / ex.life, 1);
-
-          const flashScale = 0.6 + t * (ex.big ? 3.2 : 2.2);
-          ex.flash.scale.setScalar(flashScale);
-          ex.flash.material.opacity = (1 - t) * 0.95;
-
-          if (ex.shockRing) {
-            const ringScale = 1 + t * (ex.big ? 9.5 : 6.5);
-            ex.shockRing.scale.setScalar(ringScale);
-            ex.shockRing.material.opacity = (1 - t) * 0.85;
-          }
-
-          for (const sp of ex.sparkMeshes) {
-            sp.mesh.position.x += sp.vx * dt;
-            sp.mesh.position.y += sp.vy * dt;
-            sp.mesh.position.z += sp.vz * dt;
-            sp.vy -= 0.008 * dt;
-            sp.mesh.scale.setScalar(Math.max(0.05, 1 - t));
-          }
-
-          if (t >= 1) {
-            scene.remove(ex.group);
-            ex.group.traverse(o => {
-              if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); }
-            });
-            explosions.splice(i, 1);
-          }
-        }
-
-        // === HULL UPDATE ===
-        if (invulnTimer > 0) invulnTimer -= dtRaw;
-        if (hullRegenDelay > 0) hullRegenDelay -= dtRaw;
-        else if (hull < 100) hull = Math.min(100, hull + 4.5 * dtRaw);
-
-        hitFlash = Math.max(0, hitFlash - dtRaw * 2.2);
-        damageVignette.style.opacity = Math.min(1, hitFlash * 0.9).toFixed(3);
-
-        hullFill.style.width = `${Math.max(0, Math.min(100, hull))}%`;
-        hullText.textContent = Math.max(0, Math.round(hull));
-        hullHud.classList.toggle('danger', hull < 40);
-
-        // === HUD ===
-        chaseHud.classList.toggle('locked', isLocked);
-
-        let activeBoat = null;
-        let activeBoatDist = 999;
-        for (const b of boats) {
-          if (!b.active) continue;
-          const d = Math.hypot(b.group.position.x - helicopter.position.x, b.group.position.z - helicopter.position.z);
-          if (d < activeBoatDist) {
-            activeBoatDist = d;
-            activeBoat = b;
-          }
-        }
-
-        if (carStun > 0) {
-          targetText.textContent = `💥 STUNNED ${carStun.toFixed(1)}s`;
-        } else if (isLocked) {
-          targetText.textContent = '🎯 LOCKED';
-        } else if (helicopter.position.x > 32 && activeBoat && activeBoatDist < 130) {
-          targetText.textContent = `🚤 NARCO BOAT ${Math.round(activeBoatDist)}m`;
-        } else if (horizDist < 9.5 && vertDist >= 28) {
-          targetText.textContent = `TARGET ${Math.round(horizDist)}m • DESCEND`;
-        } else {
-          targetText.textContent = `TARGET ${Math.round(horizDist)} m`;
-        }
-        scoreText.textContent = `SCORE ${Math.floor(score)}`;
-        altitudeEl.textContent = `ALT ${Math.round(helicopter.position.y)} m`;
-
-        // === FOLLOW CAMERA + SHAKE ===
-        const backDist = 13.5;
-        const heightDist = 4.8;
-        camTargetPos.set(
-          helicopter.position.x + Math.sin(yaw) * backDist,
-          helicopter.position.y + heightDist,
-          helicopter.position.z + Math.cos(yaw) * backDist
-        );
-        camera.position.lerp(camTargetPos, Math.min(0.11 * dt, 1));
-
-        if (cameraShake > 0.005) {
-          cameraShake *= Math.pow(0.86, dt);
-          camera.position.x += (Math.random() - 0.5) * cameraShake;
-          camera.position.y += (Math.random() - 0.5) * cameraShake;
-          camera.position.z += (Math.random() - 0.5) * cameraShake;
-        }
-
-        lookTarget.set(
-          helicopter.position.x + fwdX * 5,
-          helicopter.position.y + 1.2,
-          helicopter.position.z + fwdZ * 5
-        );
-        camera.lookAt(lookTarget);
-
-        renderer.render(scene, camera);
-      }
-
-      requestAnimationFrame(animate);
-
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      setTimeout(() => {
-        showRadio('PILOT: Sunset. Rotors spinning. Another night in Harbour City.');
-      }, 600);
-    });
-  </script>
-</body>
-</html>
+        const damagePulse = carStun > 0 ? (
