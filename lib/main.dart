@@ -1,11 +1,21 @@
+// lib/main.dart
+// THUNDEROLL - WebView Stability Test
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
+
+  SystemChrome.setEnabledSystemUIMode(
+    SystemUiMode.immersiveSticky,
+  );
+
   runApp(const ThunderollApp());
 }
 
@@ -29,56 +39,73 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
+class _GameScreenState extends State<GameScreen> {
   late final WebViewController _controller;
+
   bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
 
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF070916))
-      ..setOnConsoleMessage((m) => debugPrint('THUNDEROLL JS: ${m.message}'))
+      ..setBackgroundColor(
+        const Color(0xFF070916),
+      )
+      ..setOnConsoleMessage((message) {
+        debugPrint(
+          'THUNDEROLL JS: ${message.message}',
+        );
+      })
       ..setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (_) {
-            if (mounted) setState(() => _ready = true);
+          onPageFinished: (url) {
+            debugPrint(
+              'THUNDEROLL: Page loaded',
+            );
+
+            if (mounted) {
+              setState(() {
+                _ready = true;
+              });
+            }
           },
-          onWebResourceError: (e) => debugPrint('WebView error: ${e.description}'),
+          onWebResourceError: (error) {
+            debugPrint(
+              'THUNDEROLL WEBVIEW ERROR: '
+              '${error.description}',
+            );
+          },
         ),
       )
-      ..loadFlutterAsset('assets/web/index.html');
+      ..loadFlutterAsset(
+        'assets/web/index.html',
+      );
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  void _pauseGame() => _controller.runJavaScript('window.ThunderollPause && window.ThunderollPause();');
-  void _resumeGame() => _controller.runJavaScript('window.ThunderollResume && window.ThunderollResume();');
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_ready) return;
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
-      _pauseGame();
-    } else if (state == AppLifecycleState.resumed) {
-      _resumeGame();
-    }
-  }
+  // DIAGNOSTIC:
+  // Flutter lifecycle pause/resume calls are
+  // deliberately disabled in this version.
 
   Future<bool> _handleWebBack() async {
     try {
-      final raw = await _controller.runJavaScriptReturningResult(
-        '(window.ThunderollHandleBack && window.ThunderollHandleBack()) ? "true" : "false"',
+      final result =
+          await _controller.runJavaScriptReturningResult(
+        '(window.ThunderollHandleBack && '
+        'window.ThunderollHandleBack()) '
+        '? "true" : "false"',
       );
-      return raw.toString().toLowerCase().contains('true');
-    } catch (_) {
+
+      return result
+          .toString()
+          .toLowerCase()
+          .contains('true');
+    } catch (error) {
+      debugPrint(
+        'THUNDEROLL BACK ERROR: $error',
+      );
+
       return false;
     }
   }
@@ -89,19 +116,32 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+
         final handled = await _handleWebBack();
-        if (!handled) SystemNavigator.pop();
+
+        if (!handled) {
+          SystemNavigator.pop();
+        }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF070916),
+        backgroundColor:
+            const Color(0xFF070916),
         body: SafeArea(
           top: false,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Positioned.fill(child: WebViewWidget(controller: _controller)),
+              Positioned.fill(
+                child: WebViewWidget(
+                  controller: _controller,
+                ),
+              ),
               if (!_ready)
-                const Center(child: CircularProgressIndicator(color: Color(0xFF4ECDC4))),
+                const Center(
+                  child: CircularProgressIndicator(
+                    color: Color(0xFF4ECDC4),
+                  ),
+                ),
             ],
           ),
         ),
