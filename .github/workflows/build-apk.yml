@@ -8,66 +8,58 @@ on:
 jobs:
   android-apk:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Accept Android licenses
-        run: yes | flutter doctor --android-licenses || true
+      - run: yes | flutter doctor --android-licenses || true
 
-      - name: Generate Android scaffold (runner only)
+      - name: Generate Android scaffold
         run: |
-          flutter create --project-name thunderoll --org com.edencore --platforms=android /tmp/thunderoll_shell
-          cp -R /tmp/thunderoll_shell/android ./android
+          flutter create --project-name thunderoll --org com.edencore --platforms=android /tmp/shell
+          cp -R /tmp/shell/android ./android
           rm -f android/local.properties
 
-      - name: Download local Three.js (offline APK safeguard #1)
-        run: |
-          curl -fsSL -o three.min.js https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js
+      - name: Download local Three.js
+        run: curl -fsSL -o three.min.js https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js
 
-      - name: Sync web assets into Flutter assets
+      - name: Sync web assets
         run: |
           chmod +x scripts/sync_web.sh
           ./scripts/sync_web.sh
 
-      - name: Flutter pub get
-        run: flutter pub get
+      - name: Verify assets
+        run: |
+          ls -la assets/web
+          test -f assets/web/three.min.js
+          head -c 40 assets/web/index.html
 
-      - name: Disable release lintVital (avoids plugin lint crash)
+      - run: flutter pub get
+
+      - name: Disable release lintVital
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path('android/app/build.gradle.kts')
-          if not p.exists():
-              p = Path('android/app/build.gradle')
-          text = p.read_text()
-          if 'checkReleaseBuilds' in text:
-              print('checkReleaseBuilds already present')
-          else:
-              text = text.replace('android {', 'android {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }', 1)
-              p.write_text(text)
-              print('Added checkReleaseBuilds=false')
+          if not p.exists(): p = Path('android/app/build.gradle')
+          t = p.read_text()
+          if 'checkReleaseBuilds' not in t:
+              t = t.replace('android {', 'android {\n    lint { checkReleaseBuilds = false; abortOnError = false }', 1)
+              p.write_text(t)
           PY
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - run: flutter build apk --release
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: thunderoll-apk-${{ github.run_number }}
           path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
