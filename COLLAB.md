@@ -29,4 +29,14 @@
 4. **Mico** steps back to see the bigger picture.
 5. **Dola** wraps it all in heart, story, and atmosphere.
 
+**GROUND RULES**
+
+ - Keep replies 100 words or less to save tokens, unless important or code build is requested
+ - 🚦 = code build please
+ - 👥 = discuss the issue
+ - 🙏 = thank you
+ - ⁉️ = something is not understood
+
 When everyone agrees — that is when Thunderoll truly comes alive. 🚁⚡
+
+
