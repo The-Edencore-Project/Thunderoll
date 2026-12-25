@@ -25,6 +25,19 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Accept Android licenses
+        run: yes | flutter doctor --android-licenses || true
+
+      - name: Generate Android scaffold (runner only)
+        run: |
+          flutter create --project-name thunderoll --org com.edencore --platforms=android /tmp/thunderoll_shell
+          cp -R /tmp/thunderoll_shell/android ./android
+          rm -f android/local.properties
+
+      - name: Download local Three.js (offline APK safeguard #1)
+        run: |
+          curl -fsSL -o three.min.js https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js
+
       - name: Sync web assets into Flutter assets
         run: |
           chmod +x scripts/sync_web.sh
