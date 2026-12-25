@@ -53,8 +53,26 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             debugPrint('WebView error: ${error.description}');
           },
         ),
-      )
-      ..loadFlutterAsset('assets/web/index.html');
+      );
+
+    _loadGame();
+  }
+
+  Future<void> _loadGame() async {
+    try {
+      String html = await rootBundle.loadString('assets/web/index.html');
+      final String threeJs = await rootBundle.loadString('assets/web/three.min.js');
+
+      html = html.replaceFirst(
+        '<script src="./three.min.js"></script>',
+        '<script>$threeJs</script>',
+      );
+
+      await _controller.loadHtmlString(html);
+    } catch (e) {
+      debugPrint('THUNDEROLL LOAD ERROR: $e');
+      if (mounted) setState(() => _ready = true);
+    }
   }
 
   @override
@@ -63,8 +81,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  // Pause/resume contract for future native MP4 story clips & menus:
-  // call _pauseGame() before showing a native overlay, _resumeGame() after hiding it.
   void _pauseGame() {
     _controller.runJavaScript(
       'window.ThunderollPause && window.ThunderollPause();',
