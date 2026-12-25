@@ -42,5 +42,7 @@ More mission types 🟡 Planned
 
 ---
 
+No file should be more than 150 LOC
+
 "Sunset. Rotors spinning. Another night in Harbour City."
 — Thunderoll Team ⚡🚁
