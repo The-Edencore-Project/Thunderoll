@@ -1,0 +1,9 @@
+{
+  "appId": "com.edencore.thunderoll",
+  "appName": "Thunderoll",
+  "webDir": "www",
+  "backgroundColor": "#070916",
+  "server": {
+    "androidScheme": "https"
+  }
+}
