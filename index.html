@@ -1955,4 +1955,386 @@
         isLocked = (horizDist < 9.5 && vertDist < 28 && carStun <= 0);
         if (isLocked) score += 30 * dtRaw;
 
-        const damagePulse = carStun > 0 ? (
+        const damagePulse = carStun > 0 ? (0.5 + 0.5 * Math.sin(now * 0.02)) : 0;
+        carBodyMat.color.copy(carBodyBaseColor).lerp(carBodyStunColor, damagePulse * 0.85);
+        tailMat.color.setHex(carStun > 0 ? 0xffaa33 : 0xff2233);
+
+        const pulse = 1 + Math.sin(now * 0.006) * 0.08 + (isLocked ? 0.12 : 0) + (carStun > 0 ? 0.18 : 0);
+        targetRing.scale.setScalar(pulse);
+
+        if (carStun > 0) {
+          ringMat.color.copy(ringColorStun);
+          roofLightMat.color.copy(ringColorStun);
+          ringMat.opacity = 0.95;
+        } else if (isLocked) {
+          ringMat.color.copy(ringColorLocked);
+          roofLightMat.color.copy(ringColorLocked);
+          ringMat.opacity = 0.95;
+        } else {
+          ringMat.color.copy(ringColorNormal);
+          roofLightMat.color.copy(ringColorNormal);
+          ringMat.opacity = 0.72;
+        }
+
+        for (const b of boats) {
+          if (!b.active) {
+            b.respawn -= dtRaw;
+            if (b.respawn <= 0) {
+              b.active = true;
+              b.group.visible = true;
+              b.group.position.z = (Math.random() > 0.5 ? 1 : -1) * (250 + Math.random() * 80);
+              b.dirZ = -Math.sign(b.group.position.z);
+            }
+            continue;
+          }
+
+          b.group.position.z += b.dirZ * b.speed * dt;
+          if (Math.abs(b.group.position.z) > 360) {
+            b.dirZ = -Math.sign(b.group.position.z);
+            b.group.position.z = Math.sign(b.group.position.z) * 360;
+          }
+          const boatYaw = b.dirZ < 0 ? 0 : Math.PI;
+          let bYawDiff = boatYaw - b.group.rotation.y;
+          while (bYawDiff > Math.PI) bYawDiff -= Math.PI * 2;
+          while (bYawDiff < -Math.PI) bYawDiff += Math.PI * 2;
+          b.group.rotation.y += bYawDiff * Math.min(4 * dtRaw, 1);
+
+          b.group.position.y = -0.95 + Math.sin(now * 0.004 + b.x) * 0.12;
+          const haloPulse = 1 + Math.sin(now * 0.008 + b.x) * 0.08;
+          b.group.scale.setScalar(1);
+          b.haloMat.opacity = 0.55 + 0.2 * haloPulse;
+        }
+
+        for (const e of enemyCars) {
+          if (e.stun > 0) e.stun -= dtRaw;
+          const disabled = e.stun > 0;
+
+          const eSpeed = (disabled ? 0.035 : 0.115) * dt;
+          e.group.position.z += e.dirZ * eSpeed;
+          if (Math.abs(e.group.position.z) > 350) {
+            e.dirZ = -Math.sign(e.group.position.z);
+            e.group.position.z = Math.sign(e.group.position.z) * 350;
+          }
+
+          const targetEX = Math.max(-3.8, Math.min(3.8, Math.sin(now * 0.0011 + e.weavePhase) * 2.8));
+          e.group.position.x += (targetEX - e.group.position.x) * Math.min(3 * dtRaw, 1);
+
+          const baseEnemyYaw = e.dirZ < 0 ? 0 : Math.PI;
+          let eYawDiff = baseEnemyYaw - e.group.rotation.y;
+          while (eYawDiff > Math.PI) eYawDiff -= Math.PI * 2;
+          while (eYawDiff < -Math.PI) eYawDiff += Math.PI * 2;
+          e.group.rotation.y += eYawDiff * Math.min(5 * dtRaw, 1);
+
+          if (!disabled) {
+            const dx = helicopter.position.x - e.group.position.x;
+            const dz = helicopter.position.z - e.group.position.z;
+            const dy = (helicopter.position.y + 0.4) - (e.group.position.y + 1.32);
+            const hDist = Math.hypot(dx, dz) || 1;
+            const worldYaw = Math.atan2(-dx, -dz);
+            let localYaw = worldYaw - e.group.rotation.y;
+            while (localYaw > Math.PI) localYaw -= Math.PI * 2;
+            while (localYaw < -Math.PI) localYaw += Math.PI * 2;
+            e.turret.rotation.y += (localYaw - e.turret.rotation.y) * Math.min(8 * dtRaw, 1);
+            const targetPitch = Math.max(-0.1, Math.min(1.1, Math.atan2(dy, hDist)));
+            e.turret.rotation.x += (targetPitch - e.turret.rotation.x) * Math.min(8 * dtRaw, 1);
+          }
+
+          if (e.flash > 0) {
+            e.flash -= dtRaw;
+            e.lightMat.color.setHex(0xffdd88);
+            e.underMat.opacity = 0.34;
+          } else if (disabled) {
+            e.lightMat.color.setHex(0x441a1a);
+            e.underMat.opacity = 0.08;
+          } else {
+            e.lightMat.color.setHex(0xff3344);
+            e.underMat.opacity = 0.22;
+          }
+
+          if (!disabled) {
+            const hDist = Math.hypot(helicopter.position.x - e.group.position.x, helicopter.position.z - e.group.position.z);
+            const heliY = helicopter.position.y;
+            if (hDist < 64 && heliY > 2 && heliY < 60) {
+              e.fireTimer -= dtRaw;
+              if (e.fireTimer <= 0) {
+                fireEnemyShot(e, hDist);
+                e.fireTimer = (hDist < 26 ? 1.1 : 1.6) + Math.random() * 0.9;
+              }
+            } else {
+              e.fireTimer = Math.max(e.fireTimer - dtRaw * 0.25, 0.35);
+            }
+          } else {
+            e.fireTimer = Math.max(e.fireTimer, 0.9);
+          }
+        }
+
+        for (let i = enemyShots.length - 1; i >= 0; i--) {
+          const s = enemyShots[i];
+          s.age += dtRaw;
+          s.mesh.position.x += s.vx * dt;
+          s.mesh.position.y += s.vy * dt;
+          s.mesh.position.z += s.vz * dt;
+
+          if (invulnTimer <= 0) {
+            const hx = s.mesh.position.x - helicopter.position.x;
+            const hy = s.mesh.position.y - (helicopter.position.y + 0.5);
+            const hz = s.mesh.position.z - helicopter.position.z;
+            const hitR = 2.05;
+            if (hx * hx + hy * hy + hz * hz < hitR * hitR) {
+              takeDamage(11);
+              spawnExplosion(s.mesh.position.x, s.mesh.position.y, s.mesh.position.z, false, false);
+              scene.remove(s.mesh);
+              enemyShots.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (s.mesh.position.y <= 0.4 || s.age >= s.maxAge) {
+            scene.remove(s.mesh);
+            enemyShots.splice(i, 1);
+          }
+        }
+
+        if (bombCooldown > 0) bombCooldown = Math.max(0, bombCooldown - dtRaw);
+        bombBtn.classList.toggle('cooldown', bombCooldown > 0);
+
+        for (let i = bombs.length - 1; i >= 0; i--) {
+          const b = bombs[i];
+          b.vy -= 0.115 * dt;
+          b.mesh.position.x += b.vx * dt;
+          b.mesh.position.y += b.vy * dt;
+          b.mesh.position.z += b.vz * dt;
+          b.mesh.rotation.x += b.spin * dt;
+          b.mesh.rotation.z += b.spin * 0.6 * dt;
+
+          const hitCar = Math.hypot(b.mesh.position.x - car.position.x, b.mesh.position.z - car.position.z) < 3.4 && b.mesh.position.y < 3.2;
+          const hitGround = b.mesh.position.y <= 0.55;
+
+          if (hitCar || hitGround) {
+            explodeBomb(b);
+            bombs.splice(i, 1);
+          }
+        }
+
+        if (rocketCooldown > 0) rocketCooldown = Math.max(0, rocketCooldown - dtRaw);
+        rocketBtn.classList.toggle('cooldown', rocketCooldown > 0);
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.age += dtRaw;
+
+          let targetX = car.position.x;
+          let targetY = 0.9;
+          let targetZ = car.position.z;
+
+          const overWater = r.mesh.position.x > 35;
+          if (overWater) {
+            let nearestBoat = null;
+            let bestDist = 999;
+            for (const b of boats) {
+              if (!b.active) continue;
+              const d = Math.hypot(b.group.position.x - r.mesh.position.x, b.group.position.z - r.mesh.position.z);
+              if (d < bestDist) {
+                bestDist = d;
+                nearestBoat = b;
+              }
+            }
+            if (nearestBoat) {
+              targetX = nearestBoat.group.position.x;
+              targetY = 0.6;
+              targetZ = nearestBoat.group.position.z;
+            }
+          }
+
+          const tx = targetX - r.mesh.position.x;
+          const ty = targetY - r.mesh.position.y;
+          const tz = targetZ - r.mesh.position.z;
+          const dist3D = Math.hypot(tx, ty, tz);
+
+          if (dist3D < 78 && dist3D > 3) {
+            const curSpeed = Math.hypot(r.vx, r.vz) || 1.65;
+            const nx = tx / dist3D;
+            const nz = tz / dist3D;
+            const dot = (r.vx / curSpeed) * nx + (r.vz / curSpeed) * nz;
+
+            if (dot > 0.35) {
+              const steer = Math.min(3.2 * dtRaw, 1);
+              let dirX = r.vx / curSpeed;
+              let dirZ = r.vz / curSpeed;
+              dirX += (nx - dirX) * steer;
+              dirZ += (nz - dirZ) * steer;
+              const len = Math.hypot(dirX, dirZ) || 1;
+              r.vx = (dirX / len) * curSpeed;
+              r.vz = (dirZ / len) * curSpeed;
+              if (dist3D < 35) {
+                r.vy += (Math.max(-0.5, Math.min(0.5, ty * 0.08)) - r.vy) * Math.min(4 * dtRaw, 1);
+              }
+            }
+          }
+
+          r.mesh.position.x += r.vx * dt;
+          r.mesh.position.y += r.vy * dt;
+          r.mesh.position.z += r.vz * dt;
+
+          const flatSpeed = Math.hypot(r.vx, r.vz) || 1;
+          r.mesh.rotation.y = Math.atan2(-r.vx, -r.vz);
+          r.mesh.rotation.x = Math.max(-0.5, Math.min(0.5, r.vy / flatSpeed));
+
+          const flicker = 0.75 + Math.random() * 0.55;
+          r.flame.scale.set(1, flicker, 1);
+
+          let hitBoat = false;
+          for (const b of boats) {
+            if (!b.active) continue;
+            const bd = Math.hypot(r.mesh.position.x - b.group.position.x, r.mesh.position.z - b.group.position.z);
+            if (bd < 4.6 && r.mesh.position.y < 4.8) {
+              disableBoat(b);
+              scene.remove(r.mesh);
+              r.mesh.children.slice(2).forEach(m => m.geometry.dispose());
+              rockets.splice(i, 1);
+              hitBoat = true;
+              break;
+            }
+          }
+          if (hitBoat) continue;
+
+          let hitEnemy = null;
+          for (const e of enemyCars) {
+            if (e.stun > 0) continue;
+            const ed = Math.hypot(r.mesh.position.x - e.group.position.x, r.mesh.position.z - e.group.position.z);
+            if (ed < 3.9 && r.mesh.position.y < 5.5) {
+              hitEnemy = e;
+              break;
+            }
+          }
+          if (hitEnemy) {
+            damageEnemyCar(hitEnemy, 350, 6.0);
+            scene.remove(r.mesh);
+            r.mesh.children.slice(2).forEach(m => m.geometry.dispose());
+            rockets.splice(i, 1);
+            continue;
+          }
+
+          const hitCar = Math.hypot(r.mesh.position.x - car.position.x, r.mesh.position.z - car.position.z) < 4.2 && r.mesh.position.y < 5.5;
+          const hitGround = r.mesh.position.y <= 0.5;
+
+          if (hitCar) {
+            explodeRocket(r, true);
+            rockets.splice(i, 1);
+          } else if (hitGround || r.age >= r.maxAge) {
+            explodeRocket(r, false);
+            rockets.splice(i, 1);
+          }
+        }
+
+        for (let i = explosions.length - 1; i >= 0; i--) {
+          const ex = explosions[i];
+          ex.age += dtRaw;
+          const t = Math.min(ex.age / ex.life, 1);
+
+          const flashScale = 0.6 + t * (ex.big ? 3.2 : 2.2);
+          ex.flash.scale.setScalar(flashScale);
+          ex.flash.material.opacity = (1 - t) * 0.95;
+
+          if (ex.shockRing) {
+            const ringScale = 1 + t * (ex.big ? 9.5 : 6.5);
+            ex.shockRing.scale.setScalar(ringScale);
+            ex.shockRing.material.opacity = (1 - t) * 0.85;
+          }
+
+          for (const sp of ex.sparkMeshes) {
+            sp.mesh.position.x += sp.vx * dt;
+            sp.mesh.position.y += sp.vy * dt;
+            sp.mesh.position.z += sp.vz * dt;
+            sp.vy -= 0.008 * dt;
+            sp.mesh.scale.setScalar(Math.max(0.05, 1 - t));
+          }
+
+          if (t >= 1) {
+            scene.remove(ex.group);
+            ex.group.traverse(o => {
+              if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); }
+            });
+            explosions.splice(i, 1);
+          }
+        }
+
+        if (invulnTimer > 0) invulnTimer -= dtRaw;
+        if (hullRegenDelay > 0) hullRegenDelay -= dtRaw;
+        else if (hull < 100) hull = Math.min(100, hull + 4.5 * dtRaw);
+
+        hitFlash = Math.max(0, hitFlash - dtRaw * 2.2);
+        damageVignette.style.opacity = Math.min(1, hitFlash * 0.9).toFixed(3);
+
+        hullFill.style.width = `${Math.max(0, Math.min(100, hull))}%`;
+        hullText.textContent = Math.max(0, Math.round(hull));
+        hullHud.classList.toggle('danger', hull < 40);
+
+        chaseHud.classList.toggle('locked', isLocked);
+
+        let activeBoat = null;
+        let activeBoatDist = 999;
+        for (const b of boats) {
+          if (!b.active) continue;
+          const d = Math.hypot(b.group.position.x - helicopter.position.x, b.group.position.z - helicopter.position.z);
+          if (d < activeBoatDist) {
+            activeBoatDist = d;
+            activeBoat = b;
+          }
+        }
+
+        if (carStun > 0) {
+          targetText.textContent = `💥 STUNNED ${carStun.toFixed(1)}s`;
+        } else if (isLocked) {
+          targetText.textContent = '🎯 LOCKED';
+        } else if (helicopter.position.x > 32 && activeBoat && activeBoatDist < 130) {
+          targetText.textContent = `🚤 NARCO BOAT ${Math.round(activeBoatDist)}m`;
+        } else if (horizDist < 9.5 && vertDist >= 28) {
+          targetText.textContent = `TARGET ${Math.round(horizDist)}m • DESCEND`;
+        } else {
+          targetText.textContent = `TARGET ${Math.round(horizDist)} m`;
+        }
+        scoreText.textContent = `SCORE ${Math.floor(score)}`;
+        altitudeEl.textContent = `ALT ${Math.round(helicopter.position.y)} m`;
+
+        const backDist = 13.5;
+        const heightDist = 4.8;
+        camTargetPos.set(
+          helicopter.position.x + Math.sin(yaw) * backDist,
+          helicopter.position.y + heightDist,
+          helicopter.position.z + Math.cos(yaw) * backDist
+        );
+        camera.position.lerp(camTargetPos, Math.min(0.11 * dt, 1));
+
+        if (cameraShake > 0.005) {
+          cameraShake *= Math.pow(0.86, dt);
+          camera.position.x += (Math.random() - 0.5) * cameraShake;
+          camera.position.y += (Math.random() - 0.5) * cameraShake;
+          camera.position.z += (Math.random() - 0.5) * cameraShake;
+        }
+
+        lookTarget.set(
+          helicopter.position.x + fwdX * 5,
+          helicopter.position.y + 1.2,
+          helicopter.position.z + fwdZ * 5
+        );
+        camera.lookAt(lookTarget);
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      setTimeout(() => {
+        showRadio('PILOT: Sunset. Rotors spinning. Another night in Harbour City.');
+      }, 600);
+    });
+  </script>
+</body>
+</html>
