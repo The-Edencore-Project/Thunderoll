@@ -41,38 +41,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF070916))
-      ..setOnConsoleMessage((message) {
-        debugPrint('THUNDEROLL JS: ${message.message}');
-      })
+      ..setOnConsoleMessage((m) => debugPrint('THUNDEROLL JS: ${m.message}'))
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) {
             if (mounted) setState(() => _ready = true);
           },
-          onWebResourceError: (error) {
-            debugPrint('WebView error: ${error.description}');
-          },
+          onWebResourceError: (e) => debugPrint('WebView error: ${e.description}'),
         ),
-      );
-
-    _loadGame();
-  }
-
-  Future<void> _loadGame() async {
-    try {
-      String html = await rootBundle.loadString('assets/web/index.html');
-      final String threeJs = await rootBundle.loadString('assets/web/three.min.js');
-
-      html = html.replaceFirst(
-        '<script src="./three.min.js"></script>',
-        '<script>$threeJs</script>',
-      );
-
-      await _controller.loadHtmlString(html);
-    } catch (e) {
-      debugPrint('THUNDEROLL LOAD ERROR: $e');
-      if (mounted) setState(() => _ready = true);
-    }
+      )
+      ..loadFlutterAsset('assets/web/index.html');
   }
 
   @override
@@ -81,31 +59,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  void _pauseGame() {
-    _controller.runJavaScript(
-      'window.ThunderollPause && window.ThunderollPause();',
-    );
-  }
-
-  void _resumeGame() {
-    _controller.runJavaScript(
-      'window.ThunderollResume && window.ThunderollResume();',
-    );
-  }
+  void _pauseGame() => _controller.runJavaScript('window.ThunderollPause && window.ThunderollPause();');
+  void _resumeGame() => _controller.runJavaScript('window.ThunderollResume && window.ThunderollResume();');
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_ready) return;
-    switch (state) {
-      case AppLifecycleState.inactive:
-      case AppLifecycleState.paused:
-        _pauseGame();
-        break;
-      case AppLifecycleState.resumed:
-        _resumeGame();
-        break;
-      default:
-        break;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _pauseGame();
+    } else if (state == AppLifecycleState.resumed) {
+      _resumeGame();
     }
   }
 
@@ -127,21 +90,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
         final handled = await _handleWebBack();
-        if (!handled) {
-          SystemNavigator.pop();
-        }
+        if (!handled) SystemNavigator.pop();
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF070916),
         body: SafeArea(
           top: false,
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              WebViewWidget(controller: _controller),
+              Positioned.fill(child: WebViewWidget(controller: _controller)),
               if (!_ready)
-                const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF4ECDC4)),
-                ),
+                const Center(child: CircularProgressIndicator(color: Color(0xFF4ECDC4))),
             ],
           ),
         ),
